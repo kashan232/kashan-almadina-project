@@ -1451,6 +1451,114 @@ class StockReportBuilder
         ];
     }
 
+    public function buildRetailMerged(Request $request): array
+    {
+        $data = $this->buildRetail($request);
+
+        $selectedWhIds = $request->warehouse ?? [];
+        $whNames = [];
+        if (!empty($selectedWhIds)) {
+            foreach ($selectedWhIds as $wId) {
+                if ((string) $wId === '0') {
+                    $whNames[] = 'Shop';
+                } else {
+                    $name = Warehouse::withoutGlobalScopes()->where('id', $wId)->value('warehouse_name');
+                    if ($name) {
+                        $whNames[] = $name;
+                    }
+                }
+            }
+        }
+        $mergedLabel = !empty($whNames) ? implode(' + ', $whNames) : 'Shop + Warehouses (Merged)';
+
+        $brandBuckets = [];
+        $whTotal = [
+            'physical_qty' => 0.0,
+            'physical_amount' => 0.0,
+            'hold_qty' => 0.0,
+            'hold_amount' => 0.0,
+            'retail_amount' => 0.0,
+        ];
+
+        foreach ($data['groups'] as $group) {
+            foreach ($group['rows'] as $row) {
+                $brandId = (int) ($row['brand_id'] ?? 0);
+                $pid = (int) $row['product_id'];
+                $retailPrice = (float) ($row['retail_price'] ?? 0);
+                $physicalQty = (float) ($row['physical_qty'] ?? 0);
+                $holdQty = (float) ($row['hold_qty'] ?? 0);
+                $physicalAmount = $physicalQty * $retailPrice;
+                $holdAmount = $holdQty * $retailPrice;
+                $retailAmount = (float) ($row['retail_amount'] ?? ($physicalAmount + $holdAmount));
+
+                if (!isset($brandBuckets[$brandId])) {
+                    $brandBuckets[$brandId] = [
+                        'brand_id' => $brandId,
+                        'brand_name' => $row['brand_name'] ?? 'Other',
+                        'rows' => [],
+                        'totals' => [
+                            'physical_qty' => 0.0,
+                            'physical_amount' => 0.0,
+                            'hold_qty' => 0.0,
+                            'hold_amount' => 0.0,
+                            'retail_amount' => 0.0,
+                        ],
+                    ];
+                }
+
+                if (!isset($brandBuckets[$brandId]['rows'][$pid])) {
+                    $brandBuckets[$brandId]['rows'][$pid] = $row;
+                } else {
+                    $brandBuckets[$brandId]['rows'][$pid]['physical_qty'] += $physicalQty;
+                    $brandBuckets[$brandId]['rows'][$pid]['hold_qty'] += $holdQty;
+                    $brandBuckets[$brandId]['rows'][$pid]['retail_amount'] += $retailAmount;
+                }
+
+                $brandBuckets[$brandId]['totals']['physical_qty'] += $physicalQty;
+                $brandBuckets[$brandId]['totals']['physical_amount'] += $physicalAmount;
+                $brandBuckets[$brandId]['totals']['hold_qty'] += $holdQty;
+                $brandBuckets[$brandId]['totals']['hold_amount'] += $holdAmount;
+                $brandBuckets[$brandId]['totals']['retail_amount'] += $retailAmount;
+
+                $whTotal['physical_qty'] += $physicalQty;
+                $whTotal['physical_amount'] += $physicalAmount;
+                $whTotal['hold_qty'] += $holdQty;
+                $whTotal['hold_amount'] += $holdAmount;
+                $whTotal['retail_amount'] += $retailAmount;
+            }
+        }
+
+        $mergedGroups = [];
+        if (!empty($brandBuckets)) {
+            ksort($brandBuckets, SORT_NUMERIC);
+            $flatRows = [];
+            foreach ($brandBuckets as &$b) {
+                $b['rows'] = array_values($b['rows']);
+                usort($b['rows'], fn ($a, $c) => ($a['sub_category_id'] <=> $c['sub_category_id']) ?: ($a['product_id'] <=> $c['product_id']));
+                foreach ($b['rows'] as $r) {
+                    $flatRows[] = $r;
+                }
+            }
+            unset($b);
+
+            $mergedGroups[] = [
+                'warehouse_id' => 99999,
+                'warehouse_label' => $mergedLabel,
+                'brand_groups' => array_values($brandBuckets),
+                'rows' => $flatRows,
+                'totals' => $whTotal,
+            ];
+        }
+
+        return [
+            'groups' => $mergedGroups,
+            'grand' => $data['grand'],
+            'from_date' => $data['from_date'],
+            'to_date' => $data['to_date'],
+            'generated_at' => $data['generated_at'],
+        ];
+    }
+
     public function buildHold(Request $request): array
     {
         $this->filters = $this->extractFilters($request);

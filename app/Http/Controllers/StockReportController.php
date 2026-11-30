@@ -37,7 +37,7 @@ class StockReportController extends Controller
         $request->validate([
             'from_date' => 'required|date',
             'to_date' => 'required|date|after_or_equal:from_date',
-            'report_type' => 'required|in:summary,merged,retail,hold',
+            'report_type' => 'required|in:summary,merged,retail,retail_merged,hold',
         ]);
 
         if ($request->report_type === 'merged') {
@@ -48,6 +48,12 @@ class StockReportController extends Controller
 
         if ($request->report_type === 'retail') {
             $data = $builder->buildRetail($request);
+
+            return view('admin_panel.reports.stock.preview_retail', $data);
+        }
+
+        if ($request->report_type === 'retail_merged') {
+            $data = $builder->buildRetailMerged($request);
 
             return view('admin_panel.reports.stock.preview_retail', $data);
         }
@@ -88,7 +94,7 @@ class StockReportController extends Controller
         $request->validate([
             'from_date' => 'required|date',
             'to_date' => 'required|date|after_or_equal:from_date',
-            'report_type' => 'required|in:summary,merged,retail,hold',
+            'report_type' => 'required|in:summary,merged,retail,retail_merged,hold',
         ]);
 
         $reportType = $request->report_type;
@@ -105,6 +111,11 @@ class StockReportController extends Controller
             $view = 'admin_panel.reports.stock.pdf_retail';
             $orientation = 'portrait';
             $filename = "Stock_Report_With_Retail_{$fromDate}_to_{$toDate}.pdf";
+        } elseif ($reportType === 'retail_merged') {
+            $data = $builder->buildRetailMerged($request);
+            $view = 'admin_panel.reports.stock.pdf_retail';
+            $orientation = 'portrait';
+            $filename = "Stock_Report_With_Retail_Merged_{$fromDate}_to_{$toDate}.pdf";
         } elseif ($reportType === 'hold') {
             $data = $builder->buildHold($request);
             $view = 'admin_panel.reports.stock.pdf_hold';

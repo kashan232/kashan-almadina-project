@@ -166,6 +166,7 @@
                                             <option value="summary" selected>Without Values (Qty Movement)</option>
                                             <option value="merged">Merged (Shop + Warehouses)</option>
                                             <option value="retail">With Retail (Physical &amp; Hold)</option>
+                                            <option value="retail_merged">With Retail (Merged)</option>
                                             <option value="hold">Hold Qty Only</option>
                                         </select>
                                     </div>

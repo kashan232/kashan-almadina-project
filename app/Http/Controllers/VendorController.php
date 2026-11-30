@@ -290,6 +290,20 @@ class VendorController extends Controller
         @set_time_limit(300);
         @ini_set('max_execution_time', '300');
 
+        // Ensure vendor_ledgers decimal columns can hold balances >= 100M (15,2)
+        try {
+            $colType = DB::selectOne("SHOW COLUMNS FROM vendor_ledgers WHERE Field = 'closing_balance'");
+            if ($colType && stripos((string) ($colType->Type ?? ''), 'decimal(10,') !== false) {
+                DB::statement('ALTER TABLE vendor_ledgers
+                    MODIFY debit DECIMAL(15, 2) NULL,
+                    MODIFY credit DECIMAL(15, 2) NULL,
+                    MODIFY previous_balance DECIMAL(15, 2) NULL,
+                    MODIFY closing_balance DECIMAL(15, 2) NULL');
+            }
+        } catch (\Throwable $e) {
+            // Ignore if DB user lacks ALTER privilege; migration handles it
+        }
+
         $gl = app(\App\Http\Controllers\GeneralLedgerController::class);
         $vendors = Vendor::withInactive()->get();
 
