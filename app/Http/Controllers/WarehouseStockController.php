@@ -641,6 +641,15 @@ class WarehouseStockController extends Controller
             }
         }
 
+        // Zero out any orphaned non-zero shop stock (products.stock) not present in ledger
+        foreach (Product::withoutGlobalScopes()->where('stock', '!=', 0)->get() as $prod) {
+            if (!isset($ledgerMap[0][(int) $prod->id])) {
+                $prod->stock = 0;
+                $prod->save();
+                $syncedCount++;
+            }
+        }
+
         // Zero out any orphaned non-zero warehouse_stocks not present in ledger
         foreach (WarehouseStock::where('quantity', '!=', 0)->get() as $ws) {
             if (!isset($ledgerMap[(int) $ws->warehouse_id][(int) $ws->product_id])) {

@@ -536,4 +536,21 @@ class CustomerClaimController extends Controller
 
         return $account ? $account->id : 70007;
     }
+
+    public function printThermal($id)
+    {
+        $claim = CustomerClaim::with([
+            'party',
+            'vendor',
+            'customer',
+            'product',
+            'warehouse',
+            'originalWarehouse',
+            'replacementProduct',
+            'replacementFromWarehouse',
+            'creator',
+        ])->findOrFail($id);
+
+        return view('admin_panel.customer_claims.print_thermal', compact('claim'));
+    }
 }

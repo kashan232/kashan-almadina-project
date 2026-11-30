@@ -78,6 +78,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/customer-claims/ajax-save', [CustomerClaimController::class, 'ajaxSave'])->name('customer-claims.ajax-save');
     Route::post('/customer-claims/post/{id}', [CustomerClaimController::class, 'post'])->name('customer-claims.post');
     Route::get('/customer-claims/edit/{id}', [CustomerClaimController::class, 'edit'])->name('customer-claims.edit');
+    Route::get('/customer-claims/print/{id}', [CustomerClaimController::class, 'printThermal'])->name('customer-claims.print');
     Route::delete('/customer-claims/destroy/{id}', [CustomerClaimController::class, 'destroy'])->name('customer-claims.destroy');
     Route::get('/customer-claims/search-products', [ProductController::class, 'searchProducts'])->name('customer-claims.search-products');
     

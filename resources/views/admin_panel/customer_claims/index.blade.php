@@ -263,6 +263,9 @@
                                             </td>
                                             <td class="text-center">
                                                 <div class="d-flex gap-1 justify-content-center">
+                                                    <a href="{{ route('customer-claims.print', $claim->id) }}" target="_blank" class="btn btn-outline-dark btn-xs px-2 py-0" title="Thermal Print" style="height: 20px;">
+                                                        <i class="fa fa-print"></i>
+                                                    </a>
                                                     <a href="{{ route('customer-claims.edit', $claim->id) }}" class="btn btn-outline-primary btn-xs px-2 py-0" title="View/Edit" style="height: 20px;">
                                                         <i class="fa {{ $claim->status == 'Posted' ? 'fa-eye' : 'fa-edit' }}"></i>
                                                     </a>
