@@ -313,4 +313,188 @@ class AccountsHeadController extends Controller
 
         return redirect()->route('view_all')->with('success', 'All account opening balances updated successfully.');
     }
+
+    public function auditIndex(Request $request)
+    {
+        @set_time_limit(300);
+        @ini_set('max_execution_time', '300');
+
+        $startDate = $request->start_date ?? '2020-01-01';
+        $endDate = $request->end_date ?? date('Y-m-d');
+        $onlyDiff = $request->boolean('only_diff');
+
+        $query = Account::withInactive()->with('head');
+        $isAdmin = Auth::user()->roles->pluck('name')->contains('Admin') || Auth::id() == 1;
+
+        if (!$isAdmin) {
+            $userId = Auth::id();
+            $userGroupIds = Auth::user()->userGroups()->pluck('user_groups.id')->toArray();
+            $query->where(function ($q) use ($userId, $userGroupIds) {
+                $q->where('created_by', $userId);
+                if (!empty($userGroupIds)) {
+                    foreach ($userGroupIds as $groupId) {
+                        $q->orWhereJsonContains('user_group_ids', (string) $groupId)
+                          ->orWhereJsonContains('user_group_ids', (int) $groupId);
+                    }
+                }
+            });
+        } else {
+            if ($request->filled('created_by')) {
+                $query->where('created_by', $request->created_by);
+            }
+        }
+
+        if ($request->filled('head_id')) {
+            $query->where('head_id', $request->head_id);
+        }
+
+        if ($request->filled('group_id')) {
+            $groupId = $request->group_id;
+            $query->where(function ($q) use ($groupId) {
+                $q->whereJsonContains('user_group_ids', (string) $groupId)
+                  ->orWhereJsonContains('user_group_ids', (int) $groupId);
+            });
+        }
+
+        if ($request->filled('account_name')) {
+            $term = $request->account_name;
+            $query->where(function ($q) use ($term) {
+                $q->where('title', 'like', '%' . $term . '%')
+                  ->orWhere('account_code', 'like', '%' . $term . '%');
+            });
+        }
+
+        $accounts = $query->orderBy('head_id')->orderBy('account_code')->get();
+        $heads = AccountHead::withInactive()->orderBy('id')->get();
+        $userGroups = UserGroup::all();
+        $users = User::all();
+        $glController = app(\App\Http\Controllers\GeneralLedgerController::class);
+
+        $auditRows = [];
+        foreach ($accounts as $acc) {
+            $opening = (float) $glController->calculateOpeningBalance('account', $acc->id, $startDate);
+            $txns = $glController->fetchTransactions('account', $acc->id, $startDate, $endDate);
+
+            $txnDebits = 0.0;
+            $txnCredits = 0.0;
+
+            $rvDr = 0.0; $rvCr = 0.0;
+            $pvDr = 0.0; $pvCr = 0.0;
+            $ivDr = 0.0; $ivCr = 0.0;
+            $evDr = 0.0; $evCr = 0.0;
+            $jvDr = 0.0; $jvCr = 0.0;
+            $avDr = 0.0; $avCr = 0.0;
+            $otherDr = 0.0; $otherCr = 0.0;
+
+            foreach ($txns as $t) {
+                $debit = (float) ($t['debit'] ?? 0);
+                $credit = (float) ($t['credit'] ?? 0);
+                $txnDebits += $debit;
+                $txnCredits += $credit;
+
+                $ref = strtoupper((string) ($t['ref'] ?? ''));
+
+                if ($ref === 'RV') {
+                    $rvDr += $debit;
+                    $rvCr += $credit;
+                } elseif ($ref === 'PV') {
+                    $pvDr += $debit;
+                    $pvCr += $credit;
+                } elseif ($ref === 'IV') {
+                    $ivDr += $debit;
+                    $ivCr += $credit;
+                } elseif ($ref === 'EV' || $ref === 'VO') {
+                    $evDr += $debit;
+                    $evCr += $credit;
+                } elseif ($ref === 'JV') {
+                    $jvDr += $debit;
+                    $jvCr += $credit;
+                } elseif ($ref === 'AV') {
+                    $avDr += $debit;
+                    $avCr += $credit;
+                } else {
+                    $otherDr += $debit;
+                    $otherCr += $credit;
+                }
+            }
+
+            $calculatedTrueBalance = $opening
+                + ($rvDr + $pvDr + $ivDr + $evDr + $jvDr + $avDr + $otherDr)
+                - ($rvCr + $pvCr + $ivCr + $evCr + $jvCr + $avCr + $otherCr);
+
+            $glBalance = $opening + $txnDebits - $txnCredits;
+            $savedBalance = (float) ($acc->current_balance ?? 0);
+            $diff = $calculatedTrueBalance - $savedBalance;
+
+            if ($onlyDiff && abs($diff) < 0.01) {
+                continue;
+            }
+
+            $auditRows[] = [
+                'id' => $acc->id,
+                'account_code' => $acc->account_code,
+                'head_name' => $acc->head->name ?? '-',
+                'title' => $acc->title,
+                'opening' => $opening,
+                'rv_dr' => $rvDr, 'rv_cr' => $rvCr,
+                'pv_dr' => $pvDr, 'pv_cr' => $pvCr,
+                'iv_dr' => $ivDr, 'iv_cr' => $ivCr,
+                'ev_dr' => $evDr, 'ev_cr' => $evCr,
+                'jv_dr' => $jvDr, 'jv_cr' => $jvCr,
+                'av_dr' => $avDr, 'av_cr' => $avCr,
+                'other_dr' => $otherDr, 'other_cr' => $otherCr,
+                'calc_balance' => $calculatedTrueBalance,
+                'saved_balance' => $savedBalance,
+                'gl_balance' => $glBalance,
+                'diff' => $diff,
+            ];
+        }
+
+        return view('admin_panel.accounts_audit', compact(
+            'auditRows',
+            'startDate',
+            'endDate',
+            'heads',
+            'userGroups',
+            'users',
+            'isAdmin',
+            'onlyDiff'
+        ));
+    }
+
+    public function syncBalances(Request $request)
+    {
+        @set_time_limit(300);
+        @ini_set('max_execution_time', '300');
+
+        $gl = app(\App\Http\Controllers\GeneralLedgerController::class);
+        $accounts = Account::withInactive()->get();
+        $syncedCount = 0;
+
+        foreach ($accounts as $acc) {
+            $open = (float) ($acc->opening_balance ?? 0);
+            $txs = $gl->fetchTransactions('account', $acc->id, '2000-01-01', '2099-12-31');
+            $totDr = 0.0;
+            $totCr = 0.0;
+            foreach ($txs as $t) {
+                $totDr += (float) ($t['debit'] ?? 0);
+                $totCr += (float) ($t['credit'] ?? 0);
+            }
+            $trueBal = round($open + $totDr - $totCr, 2);
+
+            $storedBal = round((float) ($acc->current_balance ?? 0), 2);
+            $storedDr = round((float) ($acc->total_debit ?? 0), 2);
+            $storedCr = round((float) ($acc->total_credit ?? 0), 2);
+
+            if (abs($trueBal - $storedBal) > 0.01 || abs(round($totDr, 2) - $storedDr) > 0.01 || abs(round($totCr, 2) - $storedCr) > 0.01) {
+                $acc->total_debit = round($totDr, 2);
+                $acc->total_credit = round($totCr, 2);
+                $acc->current_balance = $trueBal;
+                $acc->save();
+                $syncedCount++;
+            }
+        }
+
+        return back()->with('success', "All account balances synced with General Ledger! ({$syncedCount} accounts updated)");
+    }
 }

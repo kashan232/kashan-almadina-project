@@ -223,6 +223,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/view_all', [AccountsHeadController::class, 'index'])->name('view_all');
     Route::post('/accounts/bulk-opening-balances', [AccountsHeadController::class, 'bulkUpdateOpeningBalances'])->name('coa.accounts.bulk_opening_balances');
+    Route::post('/accounts/sync-balances', [AccountsHeadController::class, 'syncBalances'])->name('accounts.sync-balances');
     Route::get('/purcahse-account-allocation', [AccountsHeadController::class, 'purcahse_account_allocation'])->name('purcahse-account-allocation');
     // Route::get('/narration', [AccountsHeadController::class, 'narration'])->name('narration');
     // Route::get('/expense-heads', [AccountsHeadController::class, 'index'])->name('expense.heads.index');
@@ -640,6 +641,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports/customer-audit', [\App\Http\Controllers\CustomerController::class, 'auditIndex'])->name('customers.audit');
     Route::get('/reports/vendor-audit', [\App\Http\Controllers\VendorController::class, 'auditIndex'])->name('vendors.audit');
     Route::get('/reports/warehouse-stock-audit', [\App\Http\Controllers\WarehouseStockController::class, 'auditIndex'])->name('warehouse_stocks.audit');
+    Route::get('/reports/account-audit', [\App\Http\Controllers\AccountsHeadController::class, 'auditIndex'])->name('accounts.audit');
     Route::get('/reports/adjustment-voucher', [\App\Http\Controllers\AdjustmentVoucherReportController::class, 'index'])->name('reports.adjustment-voucher.index');
     Route::post('/reports/adjustment-voucher/preview', [\App\Http\Controllers\AdjustmentVoucherReportController::class, 'preview'])->name('reports.adjustment-voucher.preview');
 

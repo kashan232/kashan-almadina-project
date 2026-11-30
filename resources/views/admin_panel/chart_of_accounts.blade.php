@@ -176,6 +176,9 @@
                                     <button class="btn btn-success btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#bulkOpeningBalanceModal">
                                         <i class="fa fa-balance-scale me-1"></i> Bulk Opening Balances
                                     </button>
+                                    <a href="{{ route('accounts.audit') }}" class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm text-dark fw-bold">
+                                        <i class="fa fa-calculator me-1"></i> Audit
+                                    </a>
                                 </div>
                             </div>
                             
