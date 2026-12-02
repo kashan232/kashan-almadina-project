@@ -2225,33 +2225,36 @@ class GeneralLedgerController extends Controller
                                     $desc = ucfirst($oppType) . ': ' . ($partyName ?: 'Unknown');
                                 }
                             }
-                        } elseif (str_starts_with($inv, 'SJ-DISC-')) {
-                            $ref = 'SJ';
-                            $inv = preg_replace('/^SJ-DISC-/', '', $inv);
-                            $otherIdx = $idx == 0 ? 1 : 0;
-                            $accId = $pIds[$otherIdx] ?? null;
-                            if ($accId) {
-                                $acc = $this->ledgerQuery(\App\Models\Account::class)->with('head')->find($accId);
-                                if ($acc) {
-                                    $desc = 'Discount ; ' . $acc->title;
-                                }
+                        } elseif (str_starts_with($inv, 'SJ-DISC-') || str_starts_with($inv, 'SR-DISC-')) {
+                            $isSrDisc = str_starts_with($inv, 'SR-DISC-');
+                            if ($isSrDisc) {
+                                $ref = 'SRJ';
+                                $invRaw = preg_replace('/^SR-DISC-/', '', $inv);
+                                $inv = preg_replace('/[^0-9]/', '', substr($invRaw, strlen('SR-'))) ?: $invRaw;
                             } else {
-                                $desc = 'Discount ; Sale';
+                                $ref = 'SJ';
+                                $inv = preg_replace('/^SJ-DISC-/', '', $inv);
                             }
-                        } elseif (str_starts_with($inv, 'SR-DISC-')) {
-                            $ref = 'SRJ';
-                            $invRaw = preg_replace('/^SR-DISC-/', '', $inv);
-                            $inv = preg_replace('/[^0-9]/', '', substr($invRaw, strlen('SR-'))) ?: $invRaw;
+
                             $otherIdx = $idx == 0 ? 1 : 0;
-                            $accId = $pIds[$otherIdx] ?? null;
-                            if ($accId) {
-                                $acc = $this->ledgerQuery(\App\Models\Account::class)->with('head')->find($accId);
-                                if ($acc) {
-                                    $desc = 'Discount ; ' . $acc->title;
+                            $oppTypes = json_decode($jv->party_type, true) ?? [];
+                            $oppType = strtolower((string) ($oppTypes[$otherIdx] ?? ''));
+                            $oppId = $pIds[$otherIdx] ?? null;
+                            $oppName = null;
+
+                            if ($oppId) {
+                                if ($oppType === 'vendor') {
+                                    $oppName = \Illuminate\Support\Facades\DB::table('vendors')->where('id', $oppId)->value('name');
+                                } elseif (in_array($oppType, ['customer', 'walkin', 'walking', 'subcustomer'], true)) {
+                                    $oppName = \Illuminate\Support\Facades\DB::table('customers')->where('id', $oppId)->value('customer_name');
+                                } else {
+                                    $acc = $this->ledgerQuery(\App\Models\Account::class)->find($oppId);
+                                    $oppName = $acc?->title;
                                 }
-                            } else {
-                                $desc = 'Discount ; Sale Return';
                             }
+
+                            $prefix = $isSrDisc ? 'Sale Return Discount' : 'Sale Discount';
+                            $desc = $oppName ? ($prefix . ' : ' . $oppName) : $prefix;
                         }
 
                         $transactions[] = [

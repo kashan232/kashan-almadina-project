@@ -483,12 +483,21 @@ class AccountsHeadController extends Controller
             $trueBal = round($open + $totDr - $totCr, 2);
 
             $storedBal = round((float) ($acc->current_balance ?? 0), 2);
-            $storedDr = round((float) ($acc->total_debit ?? 0), 2);
-            $storedCr = round((float) ($acc->total_credit ?? 0), 2);
+            $attrs = $acc->getAttributes();
+            $hasTotDr = array_key_exists('total_debit', $attrs);
+            $hasTotCr = array_key_exists('total_credit', $attrs);
 
-            if (abs($trueBal - $storedBal) > 0.01 || abs(round($totDr, 2) - $storedDr) > 0.01 || abs(round($totCr, 2) - $storedCr) > 0.01) {
-                $acc->total_debit = round($totDr, 2);
-                $acc->total_credit = round($totCr, 2);
+            $needsUpdate = abs($trueBal - $storedBal) > 0.01
+                || ($hasTotDr && abs(round($totDr, 2) - round((float) ($acc->total_debit ?? 0), 2)) > 0.01)
+                || ($hasTotCr && abs(round($totCr, 2) - round((float) ($acc->total_credit ?? 0), 2)) > 0.01);
+
+            if ($needsUpdate) {
+                if ($hasTotDr) {
+                    $acc->total_debit = round($totDr, 2);
+                }
+                if ($hasTotCr) {
+                    $acc->total_credit = round($totCr, 2);
+                }
                 $acc->current_balance = $trueBal;
                 $acc->save();
                 $syncedCount++;

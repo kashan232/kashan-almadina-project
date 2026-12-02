@@ -336,7 +336,7 @@ class VendorController extends Controller
                 }
             }
 
-            if (round((float)($v->closing_balance ?? 0), 2) !== $trueBal) {
+            if (array_key_exists('closing_balance', $v->getAttributes()) && round((float)($v->closing_balance ?? 0), 2) !== $trueBal) {
                 $v->closing_balance = $trueBal;
                 $v->save();
             }

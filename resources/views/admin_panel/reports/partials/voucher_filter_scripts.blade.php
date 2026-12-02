@@ -67,21 +67,25 @@
             $('.select-all').prop('checked', checked).trigger('change');
         });
 
-        $('#partySearch').on('keyup', function() {
+        $('#partySearch').on('keyup input search', function() {
             filterByPartyType();
         });
 
         function filterByPartyType() {
             const selectedTypes = getCheckedValues('party-type-list', 'party_type[]');
-            const searchTerm = ($('#partySearch').val() || '').toLowerCase();
+            const selectedGroups = getCheckedValues('group-list', 'user_group[]');
+            const searchTerm = ($('#partySearch').val() || '').toLowerCase().trim();
 
             $('#party-list .filter-item').each(function() {
                 const partyType = String($(this).data('party-type') || '');
+                const groups = String($(this).attr('data-groups') || '').split(',').filter(Boolean);
+                const matchesGroup = selectedGroups.length === 0 || groups.length === 0 || groups.some(g => selectedGroups.includes(g));
                 const matchesType = selectedTypes.length === 0 || selectedTypes.includes(partyType);
-                const matchesSearch = !searchTerm || ($(this).data('search') || '').includes(searchTerm);
-                const visible = matchesType && matchesSearch;
+                const searchText = String($(this).attr('data-search') || '').toLowerCase();
+                const matchesSearch = !searchTerm || searchText.includes(searchTerm);
+                const visible = matchesGroup && matchesType && matchesSearch;
                 $(this).toggle(visible);
-                if (!visible) uncheckItem($(this));
+                if (!matchesGroup || !matchesType) uncheckItem($(this));
             });
         }
 
@@ -89,21 +93,25 @@
             setTimeout(filterByPartyType, 50);
         });
 
-        $('#accountSearch').on('keyup', function() {
+        $('#accountSearch').on('keyup input search', function() {
             filterByMainHead();
         });
 
         function filterByMainHead() {
             const selectedMainHeads = getCheckedValues('main-head-list', 'main_head[]');
-            const searchTerm = ($('#accountSearch').val() || '').toLowerCase();
+            const selectedGroups = getCheckedValues('group-list', 'user_group[]');
+            const searchTerm = ($('#accountSearch').val() || '').toLowerCase().trim();
 
             $('#account-list .filter-item').each(function() {
                 const headId = String($(this).data('head-id') || '');
+                const groups = String($(this).attr('data-groups') || '').split(',').filter(Boolean);
+                const matchesGroup = selectedGroups.length === 0 || groups.length === 0 || groups.some(g => selectedGroups.includes(g));
                 const matchesHead = selectedMainHeads.length === 0 || selectedMainHeads.includes(headId);
-                const matchesSearch = !searchTerm || ($(this).data('search') || '').includes(searchTerm);
-                const visible = matchesHead && matchesSearch;
+                const searchText = String($(this).attr('data-search') || '').toLowerCase();
+                const matchesSearch = !searchTerm || searchText.includes(searchTerm);
+                const visible = matchesGroup && matchesHead && matchesSearch;
                 $(this).toggle(visible);
-                if (!visible) uncheckItem($(this));
+                if (!matchesGroup || !matchesHead) uncheckItem($(this));
             });
         }
 
