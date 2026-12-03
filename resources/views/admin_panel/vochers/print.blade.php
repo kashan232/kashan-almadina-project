@@ -634,6 +634,10 @@
                     <div class="sig-label">Authorized Signature</div>
                 </div>
             </div>
+            <div style="text-align: center; font-size: 7.5pt; color: #333; margin-top: 4px; border-top: 1px dashed #ccc; padding-top: 3px; line-height: 1.3;">
+                <div style="font-weight: 700;">Develop By: Prowave Technologies</div>
+                <div>+92 317 3836 223 | +92 317 3859 647</div>
+            </div>
         </div><!-- /.inv-footer-area -->
     </div><!-- /.inv-content -->
 </div>

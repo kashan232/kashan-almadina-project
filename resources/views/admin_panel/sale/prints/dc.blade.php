@@ -459,6 +459,11 @@
             <div class="sig-line">---------------------</div>
             <div class="sig-label">Receiver Signature</div>
         </div>
+
+        <div style="text-align: center; font-size: 9px; margin-top: 12px; border-top: 1px dashed #000; padding-top: 4px; line-height: 1.35;">
+            <div style="font-weight: 700;">Develop By: Prowave Technologies</div>
+            <div>+92 317 3836 223 | +92 317 3859 647</div>
+        </div>
     </div>
 
 <script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.min.js"></script>
