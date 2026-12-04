@@ -170,6 +170,7 @@
                                     <label class="column-picker-item"><input type="checkbox" data-column="6" checked> MFG Date</label>
                                     <label class="column-picker-item"><input type="checkbox" data-column="7" checked> Card No</label>
                                     <label class="column-picker-item"><input type="checkbox" data-column="8" checked> Claim WH</label>
+                                    <label class="column-picker-item"><input type="checkbox" data-column="9" checked> Deliver From</label>
                                     <label class="column-picker-item"><input type="checkbox" data-column="9" checked> Claim Type</label>
                                     <label class="column-picker-item"><input type="checkbox" data-column="10" checked> Sales Price</label>
                                     <label class="column-picker-item"><input type="checkbox" data-column="11" checked> Claim Amount</label>
@@ -198,6 +199,7 @@
                                             <th>MFG Date</th>
                                             <th>Card No</th>
                                             <th>Claim WH</th>
+                                            <th>Deliver From</th>
                                             <th>Claim Type</th>
                                             <th class="text-end">Sales Price</th>
                                             <th class="text-end">Claim Amount</th>
@@ -226,7 +228,25 @@
                                             <td class="small text-dark">{{ $claim->product->name ?? 'N/A' }}</td>
                                             <td class="small text-secondary">{{ $claim->mfg_date ?: '-' }}</td>
                                             <td class="small text-secondary">{{ $claim->card_no ?: '-' }}</td>
-                                            <td class="small text-primary fw-semibold">{{ $claim->warehouse->warehouse_name ?? '-' }}</td>
+                                            @php
+                                                $claimWhName = ($claim->claim_warehouse_id !== null && (string)$claim->claim_warehouse_id === '0')
+                                                    ? 'Shop'
+                                                    : ($claim->warehouse->warehouse_name ?? '-');
+                                                if ($claim->claim_type === 'credit_note') {
+                                                    $deliverFromName = ($claim->replacement_from_warehouse_id !== null && (string)$claim->replacement_from_warehouse_id === '0')
+                                                        ? 'Shop'
+                                                        : ($claim->replacementFromWarehouse->warehouse_name ?? '-');
+                                                } else {
+                                                    $deliverFromName = ($claim->original_warehouse_id !== null && (string)$claim->original_warehouse_id === '0')
+                                                        ? 'Shop'
+                                                        : ($claim->originalWarehouse->warehouse_name ?? '-');
+                                                }
+                                                $repWhName = ($claim->replacement_from_warehouse_id !== null && (string)$claim->replacement_from_warehouse_id === '0')
+                                                    ? 'Shop'
+                                                    : ($claim->replacementFromWarehouse->warehouse_name ?? '-');
+                                            @endphp
+                                            <td class="small text-primary fw-semibold">{{ $claimWhName }}</td>
+                                            <td class="small text-danger fw-semibold">{{ $deliverFromName }}</td>
                                             <td class="small text-muted">{{ $claim->claim_type }}</td>
                                             <td class="text-end fw-bold">{{ number_format((float)($claim->sales_price > 0 ? $claim->sales_price : ($claim->replacement_sales_price ?? 0)), 2) }}</td>
                                             <td class="text-end fw-bold text-success">{{ number_format((float)($claim->claim_income ?? 0), 2) }}</td>
@@ -245,7 +265,7 @@
                                                 @endif
                                             </td>
                                             <td class="small text-muted">{{ Str::limit($claim->fault_found, 15) }}</td>
-                                            <td class="small text-primary fw-semibold">{{ $claim->replacementFromWarehouse->warehouse_name ?? '-' }}</td>
+                                            <td class="small text-primary fw-semibold">{{ $repWhName }}</td>
                                             <td class="small text-muted">{{ Str::limit($claim->remarks, 15) }}</td>
                                             <td>
                                                 @if($claim->creator)
