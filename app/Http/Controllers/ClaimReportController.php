@@ -47,13 +47,14 @@ class ClaimReportController extends Controller
             ->orderBy('warehouse_name')
             ->get();
         $brands = Brand::orderBy('name')->get();
+        $allWarehouses = Warehouse::withoutGlobalScopes()->orderBy('warehouse_name')->get();
         $products = Product::orderBy('name')->get();
         $customers = Customer::orderBy('customer_name')->get();
         $vendors = Vendor::orderBy('name')->get();
         $shopGroupIds = $userGroups->where('allow_shop', 1)->pluck('id')->implode(',');
 
         return view('admin_panel.reports.claim.index', compact(
-            'userGroups', 'users', 'claimWarehouses', 'brands', 'products', 'customers', 'vendors', 'shopGroupIds'
+            'userGroups', 'users', 'claimWarehouses', 'allWarehouses', 'brands', 'products', 'customers', 'vendors', 'shopGroupIds'
         ));
     }
 
@@ -103,6 +104,8 @@ class ClaimReportController extends Controller
         $user_groups = $request->user_group ?? [];
         $officers = $request->sales_officer ?? [];
         $claimWarehouses = $request->claim_warehouse ?? [];
+        $deliverFromWarehouses = $request->deliver_from_warehouse ?? [];
+        $replacementWarehouses = $request->replacement_warehouse ?? [];
         $claimTypes = $request->claim_type ?? [];
         $brands = $request->brand ?? [];
         $items = $request->item ?? [];
@@ -117,6 +120,7 @@ class ClaimReportController extends Controller
         $totalGroups = UserGroup::count();
         $totalUsers = User::count();
         $totalClaimWarehouses = Warehouse::withoutGlobalScopes()->where('claim_type', 'customer')->count();
+        $totalAllWarehouses = Warehouse::withoutGlobalScopes()->count() + 1;
         $totalClaimTypes = 3;
         $totalBrands = Brand::count();
         $totalProducts = Product::count();
@@ -126,6 +130,8 @@ class ClaimReportController extends Controller
         $query = CustomerClaim::with([
             'product.brandRelation',
             'replacementProduct',
+            'originalWarehouse',
+            'replacementFromWarehouse',
             'warehouse',
             'party',
             'creator',
@@ -155,6 +161,22 @@ class ClaimReportController extends Controller
 
         if ($this->shouldApplyFilter($claimWarehouses, $totalClaimWarehouses)) {
             $query->whereIn('claim_warehouse_id', $claimWarehouses);
+        }
+
+        if ($this->shouldApplyFilter($deliverFromWarehouses, $totalAllWarehouses)) {
+            $query->where(function ($sub) use ($deliverFromWarehouses) {
+                $sub->where(function ($q1) use ($deliverFromWarehouses) {
+                    $q1->where('claim_type', 'credit_note')
+                       ->whereIn('replacement_from_warehouse_id', $deliverFromWarehouses);
+                })->orWhere(function ($q2) use ($deliverFromWarehouses) {
+                    $q2->where('claim_type', '!=', 'credit_note')
+                       ->whereIn('original_warehouse_id', $deliverFromWarehouses);
+                });
+            });
+        }
+
+        if ($this->shouldApplyFilter($replacementWarehouses, $totalAllWarehouses)) {
+            $query->whereIn('replacement_from_warehouse_id', $replacementWarehouses);
         }
 
         if ($this->shouldApplyFilter($claimTypes, $totalClaimTypes)) {

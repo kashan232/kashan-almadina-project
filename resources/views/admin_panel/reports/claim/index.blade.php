@@ -89,6 +89,56 @@
                                 <div class="filter-column">
                                     <div class="filter-header">
                                         <div class="d-flex align-items-center gap-1">
+                                            <input type="checkbox" class="select-all" data-target="deliverfromwh-list"> Deliver From
+                                        </div>
+                                        <div class="filter-actions">
+                                            <span class="badge bg-secondary counter-badge" data-target="deliverfromwh-list">0</span>
+                                            <a href="javascript:void(0)" class="quick-none text-danger fw-bold ms-1" data-target="deliverfromwh-list" title="Uncheck all">None</a>
+                                        </div>
+                                    </div>
+                                    <div class="filter-list" id="deliverfromwh-list">
+                                        <div class="filter-item" data-groups="{{ $shopGroupIds }}" title="Click to toggle, double-click to select only this">
+                                            <input type="checkbox" name="deliver_from_warehouse[]" value="0">
+                                            <span>Shop</span>
+                                        </div>
+                                        @foreach($allWarehouses as $w)
+                                            <div class="filter-item" data-groups="{{ is_array($w->user_group_ids) ? implode(',', $w->user_group_ids) : '' }}" title="Click to toggle, double-click to select only this">
+                                                <input type="checkbox" name="deliver_from_warehouse[]" value="{{ $w->id }}">
+                                                <span>{{ $w->warehouse_name }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-1" style="min-width: 110px;">
+                                <div class="filter-column">
+                                    <div class="filter-header">
+                                        <div class="d-flex align-items-center gap-1">
+                                            <input type="checkbox" class="select-all" data-target="repwh-list"> Claim Rep. WH
+                                        </div>
+                                        <div class="filter-actions">
+                                            <span class="badge bg-secondary counter-badge" data-target="repwh-list">0</span>
+                                            <a href="javascript:void(0)" class="quick-none text-danger fw-bold ms-1" data-target="repwh-list" title="Uncheck all">None</a>
+                                        </div>
+                                    </div>
+                                    <div class="filter-list" id="repwh-list">
+                                        <div class="filter-item" data-groups="{{ $shopGroupIds }}" title="Click to toggle, double-click to select only this">
+                                            <input type="checkbox" name="replacement_warehouse[]" value="0">
+                                            <span>Shop</span>
+                                        </div>
+                                        @foreach($allWarehouses as $w)
+                                            <div class="filter-item" data-groups="{{ is_array($w->user_group_ids) ? implode(',', $w->user_group_ids) : '' }}" title="Click to toggle, double-click to select only this">
+                                                <input type="checkbox" name="replacement_warehouse[]" value="{{ $w->id }}">
+                                                <span>{{ $w->warehouse_name }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-1" style="min-width: 110px;">
+                                <div class="filter-column">
+                                    <div class="filter-header">
+                                        <div class="d-flex align-items-center gap-1">
                                             <input type="checkbox" class="select-all" data-target="claimtype-list"> Claim Type
                                         </div>
                                         <div class="filter-actions">
@@ -399,7 +449,7 @@
             const itemSearch = ($('#itemSearch').val() || '').toLowerCase().trim();
             const partySearch = ($('#partySearch').val() || '').toLowerCase().trim();
 
-            $('#officer-list .filter-item, #claimwh-list .filter-item').each(function() {
+            $('#officer-list .filter-item, #claimwh-list .filter-item, #deliverfromwh-list .filter-item, #repwh-list .filter-item').each(function() {
                 const $item = $(this);
                 const show = matchesGroups($item, selectedGroups);
                 $item.toggle(show);
