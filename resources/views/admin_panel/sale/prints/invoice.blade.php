@@ -463,22 +463,38 @@
         }
 
         /* URDU DISCLAIMER BOX */
-        .urdu-disclaimer-box {
-            margin-top: 8px;
-            border: none;
+        .inv-bottom-strip {
+            margin-top: 4px;
             border-top: 1px solid var(--dark-grey);
-            padding: 4px 0 2px;
+            padding-top: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        .dev-credit-box {
+            flex: 0 0 34%;
+            text-align: left;
+            font-size: 6.8pt;
+            color: #222;
+            line-height: 1.35;
+        }
+        .urdu-disclaimer-box {
+            flex: 0 0 64%;
+            margin-top: 0;
+            border: none;
+            padding: 0;
             direction: rtl;
-            text-align: center;
+            text-align: right;
             font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Arial, sans-serif;
-            font-size: 7pt;
+            font-size: 6.8pt;
             font-weight: 700;
-            line-height: 1.9;
+            line-height: 1.75;
             color: #000;
         }
         .urdu-disclaimer-box .urdu-line {
             display: block;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
         }
 
         @media print {
@@ -821,13 +837,15 @@
             </div>
         </div>
 
-        <div class="urdu-disclaimer-box">
-            <div class="urdu-line">اگر بیٹری اسٹیمپ کی تاریخ کے 3 ماہ کے اندر فروخت نہ ہو، تو بیٹری تبدیل کروائیں ورنہ کلیم قبول نہیں ہوگا۔</div>
-            <div class="urdu-line">اسٹیمپ کے بغیر کلیم قابل قبول نہیں ہوگا۔ اوساکا کا کلیم صرف کلیم سنٹر پر ہوگا۔</div>
-        </div>
-        <div style="text-align: center; font-size: 7.5pt; color: #333; margin-top: 4px; border-top: 1px dashed #ccc; padding-top: 3px; line-height: 1.3;">
-            <div style="font-weight: 700;">Develop By: Prowave Technologies</div>
-            <div>+92 317 3836 223 | +92 317 3859 647</div>
+        <div class="inv-bottom-strip">
+            <div class="dev-credit-box">
+                <div style="font-weight: 700;">Develop By: Prowave Technologies</div>
+                <div>+92 317 3836 223 | +92 317 3859 647</div>
+            </div>
+            <div class="urdu-disclaimer-box">
+                <div class="urdu-line">اگر بیٹری اسٹیمپ کی تاریخ کے 3 ماہ کے اندر فروخت نہ ہو، تو بیٹری تبدیل کروائیں ورنہ کلیم قبول نہیں ہوگا۔</div>
+                <div class="urdu-line">اسٹیمپ کے بغیر کلیم قابل قبول نہیں ہوگا۔ اوساکا کا کلیم صرف کلیم سنٹر پر ہوگا۔</div>
+            </div>
         </div>
     </div><!-- /.inv-footer-area -->
 </div><!-- /.inv-content -->
