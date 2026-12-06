@@ -531,8 +531,8 @@ class PurchaseReportController extends Controller
             'vendor' => $return?->purchasable_type === Vendor::class ? $return?->purchasable : null,
             'purchasable_id' => $return?->purchasable_id,
             'vendor_id' => $return?->vendor_id,
-            'wht' => 0,
-            'discount' => 0,
+            'wht' => $sign * (float) ($return?->wht ?? 0),
+            'discount' => $sign * (float) ($return?->discount ?? 0),
             'accountAllocations' => collect(),
         ];
 
@@ -575,8 +575,8 @@ class PurchaseReportController extends Controller
             'vendor' => $note?->party_type === 'vendor' ? $party : null,
             'purchasable_id' => $note?->party_id,
             'vendor_id' => $note?->party_type === 'vendor' ? $note?->party_id : null,
-            'wht' => (float) ($note?->wht_amount ?? 0),
-            'discount' => (float) ($note?->total_discount ?? 0),
+            'wht' => $sign * (float) ($note?->wht_amount ?? 0),
+            'discount' => $sign * (float) ($note?->total_discount ?? 0),
             'accountAllocations' => collect(),
         ];
 

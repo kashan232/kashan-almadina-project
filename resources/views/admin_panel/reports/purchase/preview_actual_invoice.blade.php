@@ -225,7 +225,7 @@
                     </tr>
 
                     <!-- Optional WHT Row -->
-                    @if($whtAmt > 0)
+                    @if(abs($whtAmt) > 0.0001)
                         <tr class="alloc-row">
                             <td class="text-left" style="color: #0d47a1;">WHT :</td>
                             <td colspan="7"></td>
