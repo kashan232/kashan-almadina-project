@@ -163,7 +163,7 @@
                                             </select>
                                         </td>
                                         <td><input type="number" step="0.01" name="amount[]" class="form-control form-control-sm text-end fw-bold row-amount" value="{{ $amounts[$idx] ?? '' }}" placeholder="0.00"></td>
-                                        <td class="text-center"><button type="button" class="btn text-danger btn-xs removeRow p-0"><i class="fa fa-trash-o fs-6"></i></button></td>
+                                        <td class="text-center"><button type="button" class="btn btn-xs btn-outline-danger removeRow" tabindex="-1"><i class="fa fa-times"></i></button></td>
                                     </tr>
                                     @endforeach
                                 </tbody>
@@ -333,7 +333,7 @@ $(document).ready(function() {
             '<td><input type="text" class="form-control form-control-sm text-center fw-bold text-danger account-id-lookup" placeholder="Code"></td>' +
             '<td><select name="row_account_id[]" class="form-select form-select-sm rowAccountSub select2">' + accHtml + '</select></td>' +
             '<td><input type="number" step="0.01" name="amount[]" class="form-control form-control-sm text-end fw-bold row-amount" placeholder="0.00"></td>' +
-            '<td class="text-center"><button type="button" class="btn text-danger btn-xs removeRow p-0"><i class="fa fa-trash-o fs-6"></i></button></td>' +
+            '<td class="text-center"><button type="button" class="btn btn-xs btn-outline-danger removeRow" tabindex="-1"><i class="fa fa-times"></i></button></td>' +
         '</tr>';
         $('#voucherTable tbody').append(newRow);
         initSelectors($('#voucherTable tbody tr').last());
