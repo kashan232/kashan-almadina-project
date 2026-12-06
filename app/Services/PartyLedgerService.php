@@ -328,6 +328,16 @@ class PartyLedgerService
         ]);
     }
 
+    public function postClaimCredit(string $partyType, int $partyId, float $credit, string $date, string $description): ?Model
+    {
+        return $this->append($this->normalizePartyType($partyType), $partyId, [
+            'date' => $date,
+            'description' => $description,
+            'debit' => 0,
+            'credit' => $credit,
+        ]);
+    }
+
     /** CLM — claim received (credit) and optional replacement (debit); matches General Ledger. */
     public function postCustomerClaim(CustomerClaim $claim): void
     {

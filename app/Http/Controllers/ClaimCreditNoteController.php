@@ -114,13 +114,37 @@ class ClaimCreditNoteController extends Controller
         try {
             DB::beginTransaction();
 
-            $voucher = $id ? ClaimCreditNote::find($id) : null;
+            $voucher = $id ? ClaimCreditNote::with('items')->find($id) : null;
             if (!$voucher) {
                 $voucher = new ClaimCreditNote();
             }
-            
-            if ($voucher->exists && $voucher->status === 'Posted') {
-                return response()->json(['success' => false, 'message' => 'Already posted'], 422);
+
+            $wasPosted = $voucher->exists && $voucher->status === 'Posted';
+            if ($wasPosted) {
+                $status = 'Posted';
+                // Reverse previous posted stock, party ledger, and WHT impact before updating
+                if ($voucher->from_warehouse_id) {
+                    foreach ($voucher->items as $oldItem) {
+                        $this->adjustStock($voucher->from_warehouse_id, $oldItem->product_id, (float) $oldItem->quantity);
+                    }
+                }
+                $oldAmount = (float) $voucher->net_total;
+                if ($oldAmount > 0 && $voucher->party_id) {
+                    app(PartyLedgerService::class)->postClaimCredit(
+                        $voucher->party_type ?? 'customer',
+                        (int) $voucher->party_id,
+                        $oldAmount,
+                        $voucher->date ?? now()->toDateString(),
+                        'Reversal CIR: ' . $voucher->voucher_no
+                    );
+                }
+                if ((float) ($voucher->wht_amount ?? 0) > 0 && $voucher->wht_account_id) {
+                    $whtAccount = \App\Models\Account::find($voucher->wht_account_id);
+                    if ($whtAccount) {
+                        $whtAccount->current_balance = ($whtAccount->current_balance ?? 0) + (float) $voucher->wht_amount;
+                        $whtAccount->save();
+                    }
+                }
             }
 
             // If converting from ClaimItemReceipt to ClaimCreditNote, cleanup old ClaimItemReceipt

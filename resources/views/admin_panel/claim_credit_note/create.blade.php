@@ -596,7 +596,7 @@ $(document).ready(function() {
                     }
                 } else { showToast(res.message, 'error'); }
             },
-            error: () => showToast('Server Error', 'error'),
+            error: (xhr) => showToast(xhr.responseJSON?.message || 'Server Error', 'error'),
             complete: () => $(btn).prop('disabled', false).html(act==='post'?'<i class="fa fa-send me-1"></i> Save & Post':'<i class="fa fa-floppy-o me-1"></i> Save Draft')
         });
     }
