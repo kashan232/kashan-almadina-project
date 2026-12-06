@@ -473,21 +473,21 @@
             gap: 8px;
         }
         .dev-credit-box {
-            flex: 0 0 34%;
+            flex: 0 0 30%;
             text-align: left;
-            font-size: 6.8pt;
+            font-size: 6.4pt;
             color: #222;
             line-height: 1.35;
         }
         .urdu-disclaimer-box {
-            flex: 0 0 64%;
+            flex: 0 0 69%;
             margin-top: 0;
             border: none;
             padding: 0;
             direction: rtl;
             text-align: right;
             font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Arial, sans-serif;
-            font-size: 6.8pt;
+            font-size: 5.8pt;
             font-weight: 700;
             line-height: 1.75;
             color: #000;
@@ -495,6 +495,7 @@
         .urdu-disclaimer-box .urdu-line {
             display: block;
             margin-bottom: 1px;
+            white-space: nowrap;
         }
 
         @media print {
