@@ -98,11 +98,10 @@ class StockHoldController extends Controller
     {
         $type = strtolower($request->type ?? 'vendor'); // vendor, customer, walkin, walking
         if ($type === 'vendor') {
-            return Vendor::withoutGlobalScopes()->orderBy('name')->get()->map(fn($v) => ['id' => $v->id, 'text' => $v->name]);
+            return Vendor::orderBy('name')->get()->map(fn($v) => ['id' => $v->id, 'text' => $v->name]);
         }
         
-        return Customer::withoutGlobalScopes()
-            ->where(function($q) use ($type) {
+        return Customer::where(function($q) use ($type) {
                 if ($type === 'walkin' || $type === 'walking') {
                     $q->where('customer_type', 'Walking Customer');
                 } else {
