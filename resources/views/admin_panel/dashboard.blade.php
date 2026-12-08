@@ -187,23 +187,39 @@
 
         <!-- Top KPI Cards -->
         <div class="row g-3 mb-4">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="kpi-box">
                     <div class="kpi-header">
-                        <span class="kpi-label">Total Revenue ({{ ucfirst($period) }})</span>
+                        <span class="kpi-label">Net Sales ({{ ucfirst($period) }})</span>
                         <div class="kpi-icon icon-emerald">
                             <i class="fa-solid fa-wallet"></i>
                         </div>
                     </div>
-                    <div class="kpi-value">Rs. {{ number_format($filteredSalesAmount, 2) }}</div>
+                    <div class="kpi-value" style="font-size: 22px;">Rs. {{ number_format($filteredSalesAmount, 2) }}</div>
                     <div class="kpi-foot">
-                        <span class="badge bg-success-subtle text-success fw-bold px-2 py-0.5 rounded-pill"><i class="fa-solid fa-arrow-up me-1"></i>Active</span>
-                        <span>Live Sync</span>
+                        <span class="badge bg-success-subtle text-success fw-bold px-2 py-0.5 rounded-pill"><i class="fa-solid fa-arrow-up me-1"></i>Merged Net</span>
+                        <span>Matches Sales Report</span>
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-4">
+            <div class="col-md-3">
+                <div class="kpi-box">
+                    <div class="kpi-header">
+                        <span class="kpi-label">Total Expenses ({{ ucfirst($period) }})</span>
+                        <div class="kpi-icon" style="background: #fee2e2; color: #dc2626;">
+                            <i class="fa-solid fa-money-bill-trend-up"></i>
+                        </div>
+                    </div>
+                    <div class="kpi-value text-danger" style="font-size: 22px;">Rs. {{ number_format($totalExpenses, 2) }}</div>
+                    <div class="kpi-foot">
+                        <span class="badge bg-danger-subtle text-danger fw-bold px-2 py-0.5 rounded-pill"><i class="fa-solid fa-layer-group me-1"></i>{{ count($groupExpenseCards) }} Groups</span>
+                        <span>Chart of Accounts</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
                 <div class="kpi-box">
                     <div class="kpi-header">
                         <span class="kpi-label">Total Orders ({{ ucfirst($period) }})</span>
@@ -211,7 +227,7 @@
                             <i class="fa-solid fa-receipt"></i>
                         </div>
                     </div>
-                    <div class="kpi-value">{{ number_format($filteredSalesCount) }} <span class="fs-6 text-muted fw-semibold">Orders</span></div>
+                    <div class="kpi-value" style="font-size: 22px;">{{ number_format($filteredSalesCount) }} <span class="fs-6 text-muted fw-semibold">Orders</span></div>
                     <div class="kpi-foot">
                         <span class="badge bg-primary-subtle text-primary fw-bold px-2 py-0.5 rounded-pill"><i class="fa-solid fa-circle-check me-1"></i>Completed</span>
                         <span>Invoices recorded</span>
@@ -219,7 +235,7 @@
                 </div>
             </div>
 
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="kpi-box">
                     <div class="kpi-header">
                         <span class="kpi-label">Account Access</span>
@@ -227,7 +243,7 @@
                             <i class="fa-solid fa-user-shield"></i>
                         </div>
                     </div>
-                    <div class="kpi-value text-truncate" style="font-size: 20px; line-height: 1.4;">
+                    <div class="kpi-value text-truncate" style="font-size: 19px; line-height: 1.4;">
                         {{ $isAdmin ? 'All Staff Members' : Auth::user()->name }}
                     </div>
                     <div class="kpi-foot">
@@ -275,6 +291,57 @@
                     <div class="col-12">
                         <div class="p-4 text-center text-muted">
                             <i class="fa-solid fa-inbox fs-3 mb-2 d-block"></i> No sales activity found for this period.
+                        </div>
+                    </div>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- Group-Wise Expenses (Chart of Accounts) -->
+        <div class="section-card">
+            <h4 class="section-title">
+                <i class="fa-solid fa-file-invoice-dollar text-danger"></i>
+                Group-Wise Expenses (Chart of Accounts)
+                <span class="badge bg-light text-dark border ms-auto small font-monospace">{{ ucfirst($period) }} View</span>
+            </h4>
+
+            <div class="row g-3">
+                @forelse($groupExpenseCards as $ge)
+                    <div class="col-sm-6 col-md-4 col-xl-3">
+                        <div class="user-card">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="user-avatar" style="background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);">
+                                    {{ strtoupper(substr($ge['group_name'], 0, 1)) }}
+                                </div>
+                                <div class="text-truncate">
+                                    <h6 class="fw-bold mb-0 text-dark text-truncate">{{ $ge['group_name'] }}</h6>
+                                    <small class="text-muted d-block">{{ count($ge['accounts']) }} Expense A/c</small>
+                                </div>
+                            </div>
+                            <div class="user-revenue-badge d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="text-muted d-block" style="font-size: 10px; font-weight: 700; text-transform: uppercase;">Total Expense</span>
+                                    <strong class="text-danger" style="font-size: 15px;">Rs. {{ number_format($ge['total_amount'], 0) }}</strong>
+                                </div>
+                            </div>
+                            @if(!empty($ge['accounts']))
+                                <div class="mt-2 pt-2 border-top" style="font-size: 11px;">
+                                    @foreach($ge['accounts'] as $accItem)
+                                        @if(abs($accItem['amount']) > 0.001)
+                                            <div class="d-flex justify-content-between text-muted">
+                                                <span class="text-truncate me-2">{{ $accItem['title'] }}</span>
+                                                <span class="fw-semibold text-dark">{{ number_format($accItem['amount'], 0) }}</span>
+                                            </div>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="col-12">
+                        <div class="p-4 text-center text-muted">
+                            <i class="fa-solid fa-inbox fs-3 mb-2 d-block"></i> No expense accounts assigned to groups.
                         </div>
                     </div>
                 @endforelse

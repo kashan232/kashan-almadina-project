@@ -5,13 +5,15 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use App\Models\Product;
+use App\Models\Account;
+use App\Models\Customer;
 use App\Models\InwardGatepass;
+use App\Models\Product;
 use App\Models\Purchase;
-use App\Models\Vendor;
 use App\Models\Sale;
 use App\Models\StockHold;
-use App\Models\Customer;
+use App\Models\UserGroup;
+use App\Models\Vendor;
 
 class HomeController extends Controller
 {
@@ -135,13 +137,92 @@ class HomeController extends Controller
             'sales'  => $chartSales,
         ];
 
+        // 3. Group-Wise Expenses from Chart of Accounts
+        $userGroupIds = $user->userGroups()->pluck('user_groups.id')->map(fn ($id) => (int) $id)->all();
+        $allGroupsMap = UserGroup::pluck('group_name', 'id')->toArray();
+        $glController = app(\App\Http\Controllers\GeneralLedgerController::class);
+
+        $expenseAccountsQuery = Account::withoutGlobalScopes()
+            ->where(function ($q) {
+                $q->where('head_id', 60000)
+                  ->orWhereHas('head', fn ($h) => $h->whereRaw("UPPER(name) LIKE '%EXPENSE%'"));
+            });
+
+        if (!$isAdmin && !empty($userGroupIds)) {
+            $expenseAccountsQuery->where(function ($sub) use ($userGroupIds) {
+                foreach ($userGroupIds as $gid) {
+                    $sub->orWhereJsonContains('user_group_ids', (string) $gid)
+                        ->orWhereJsonContains('user_group_ids', (int) $gid);
+                }
+            });
+        } elseif (!$isAdmin && empty($userGroupIds)) {
+            $expenseAccountsQuery->whereRaw('1 = 0');
+        }
+
+        $expenseAccounts = $expenseAccountsQuery->orderBy('title')->get();
+        $groupExpenseMap = [];
+        $totalExpenses = 0.0;
+
+        foreach ($expenseAccounts as $acc) {
+            $txs = $glController->fetchTransactions('account', $acc->id, $fromStr, $toStr);
+            $accNet = 0.0;
+            foreach ($txs as $t) {
+                $accNet += (float) ($t['debit'] ?? 0) - (float) ($t['credit'] ?? 0);
+            }
+            $totalExpenses += $accNet;
+
+            $accGroupIds = is_array($acc->user_group_ids)
+                ? array_values(array_filter(array_map('intval', $acc->user_group_ids)))
+                : [];
+
+            if (empty($accGroupIds)) {
+                $gKey = 'unassigned';
+                if (!isset($groupExpenseMap[$gKey])) {
+                    $groupExpenseMap[$gKey] = [
+                        'group_name' => 'General / Unassigned',
+                        'accounts' => [],
+                        'total_amount' => 0.0,
+                    ];
+                }
+                $groupExpenseMap[$gKey]['accounts'][] = [
+                    'title' => $acc->title,
+                    'amount' => $accNet,
+                ];
+                $groupExpenseMap[$gKey]['total_amount'] += $accNet;
+            } else {
+                foreach ($accGroupIds as $gid) {
+                    if (!$isAdmin && !in_array($gid, $userGroupIds, true)) {
+                        continue;
+                    }
+                    $gName = $allGroupsMap[$gid] ?? ('Group #' . $gid);
+                    if (!isset($groupExpenseMap[$gid])) {
+                        $groupExpenseMap[$gid] = [
+                            'group_name' => $gName,
+                            'accounts' => [],
+                            'total_amount' => 0.0,
+                        ];
+                    }
+                    $groupExpenseMap[$gid]['accounts'][] = [
+                        'title' => $acc->title,
+                        'amount' => $accNet,
+                    ];
+                    $groupExpenseMap[$gid]['total_amount'] += $accNet;
+                }
+            }
+        }
+
+        $groupExpenseCards = array_values($groupExpenseMap);
+        usort($groupExpenseCards, fn ($a, $b) => $b['total_amount'] <=> $a['total_amount']);
+
         return view('admin_panel.dashboard', compact(
             'isAdmin',
             'period',
             'filteredSalesAmount',
             'filteredSalesCount',
             'userCards',
-            'chartData'
+            'chartData',
+            'totalExpenses',
+            'groupExpenseCards'
         ));
     }
 
