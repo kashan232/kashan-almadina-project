@@ -1359,7 +1359,7 @@ class StockReportBuilder
             ];
 
             foreach ($products as $product) {
-                $retailPrice = (float) ($product->latestPrice->sale_retail_price ?? 0);
+                $retailPrice = (float) ($product->latestPrice->purchase_retail_price ?? 0);
                 $physicalQty = (float) ($closingMap[(int) $warehouseId][(int) $product->id] ?? 0.0);
                 $holdQty = (float) ($holdMap[(int) $warehouseId][(int) $product->id] ?? 0.0);
 
