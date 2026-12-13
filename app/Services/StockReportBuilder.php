@@ -1355,6 +1355,7 @@ class StockReportBuilder
                 'physical_amount' => 0.0,
                 'hold_qty' => 0.0,
                 'hold_amount' => 0.0,
+                'actual_qty' => 0.0,
                 'retail_amount' => 0.0,
             ];
 
@@ -1367,9 +1368,10 @@ class StockReportBuilder
                     continue;
                 }
 
+                $actualQty = $physicalQty - $holdQty;
                 $physicalAmount = $physicalQty * $retailPrice;
                 $holdAmount = $holdQty * $retailPrice;
-                $retailAmount = $physicalAmount + $holdAmount;
+                $retailAmount = $actualQty * $retailPrice;
 
                 $brandId = (int) ($product->brand_id ?? 0);
                 $brandName = $product->brandRelation?->name ?? $product->brand?->name ?? 'Other';
@@ -1384,6 +1386,7 @@ class StockReportBuilder
                             'physical_amount' => 0.0,
                             'hold_qty' => 0.0,
                             'hold_amount' => 0.0,
+                            'actual_qty' => 0.0,
                             'retail_amount' => 0.0,
                         ],
                     ];
@@ -1397,6 +1400,7 @@ class StockReportBuilder
                     'product_name' => $product->name,
                     'physical_qty' => $physicalQty,
                     'hold_qty' => $holdQty,
+                    'actual_qty' => $actualQty,
                     'retail_price' => $retailPrice,
                     'retail_amount' => $retailAmount,
                 ];
@@ -1406,12 +1410,14 @@ class StockReportBuilder
                 $brandBuckets[$brandId]['totals']['physical_amount'] += $physicalAmount;
                 $brandBuckets[$brandId]['totals']['hold_qty'] += $holdQty;
                 $brandBuckets[$brandId]['totals']['hold_amount'] += $holdAmount;
+                $brandBuckets[$brandId]['totals']['actual_qty'] += $actualQty;
                 $brandBuckets[$brandId]['totals']['retail_amount'] += $retailAmount;
 
                 $whTotal['physical_qty'] += $physicalQty;
                 $whTotal['physical_amount'] += $physicalAmount;
                 $whTotal['hold_qty'] += $holdQty;
                 $whTotal['hold_amount'] += $holdAmount;
+                $whTotal['actual_qty'] += $actualQty;
                 $whTotal['retail_amount'] += $retailAmount;
             }
 
@@ -1439,6 +1445,7 @@ class StockReportBuilder
             $grand['physical_amount'] += $whTotal['physical_amount'];
             $grand['hold_qty'] += $whTotal['hold_qty'];
             $grand['hold_amount'] += $whTotal['hold_amount'];
+            $grand['actual_qty'] = ($grand['actual_qty'] ?? 0) + $whTotal['actual_qty'];
             $grand['retail_amount'] = ($grand['retail_amount'] ?? 0) + $whTotal['retail_amount'];
         }
 
@@ -1477,6 +1484,7 @@ class StockReportBuilder
             'physical_amount' => 0.0,
             'hold_qty' => 0.0,
             'hold_amount' => 0.0,
+            'actual_qty' => 0.0,
             'retail_amount' => 0.0,
         ];
 
@@ -1487,9 +1495,10 @@ class StockReportBuilder
                 $retailPrice = (float) ($row['retail_price'] ?? 0);
                 $physicalQty = (float) ($row['physical_qty'] ?? 0);
                 $holdQty = (float) ($row['hold_qty'] ?? 0);
+                $actualQty = (float) ($row['actual_qty'] ?? ($physicalQty - $holdQty));
                 $physicalAmount = $physicalQty * $retailPrice;
                 $holdAmount = $holdQty * $retailPrice;
-                $retailAmount = (float) ($row['retail_amount'] ?? ($physicalAmount + $holdAmount));
+                $retailAmount = (float) ($row['retail_amount'] ?? ($actualQty * $retailPrice));
 
                 if (!isset($brandBuckets[$brandId])) {
                     $brandBuckets[$brandId] = [
@@ -1501,6 +1510,7 @@ class StockReportBuilder
                             'physical_amount' => 0.0,
                             'hold_qty' => 0.0,
                             'hold_amount' => 0.0,
+                            'actual_qty' => 0.0,
                             'retail_amount' => 0.0,
                         ],
                     ];
@@ -1511,6 +1521,7 @@ class StockReportBuilder
                 } else {
                     $brandBuckets[$brandId]['rows'][$pid]['physical_qty'] += $physicalQty;
                     $brandBuckets[$brandId]['rows'][$pid]['hold_qty'] += $holdQty;
+                    $brandBuckets[$brandId]['rows'][$pid]['actual_qty'] += $actualQty;
                     $brandBuckets[$brandId]['rows'][$pid]['retail_amount'] += $retailAmount;
                 }
 
@@ -1518,12 +1529,14 @@ class StockReportBuilder
                 $brandBuckets[$brandId]['totals']['physical_amount'] += $physicalAmount;
                 $brandBuckets[$brandId]['totals']['hold_qty'] += $holdQty;
                 $brandBuckets[$brandId]['totals']['hold_amount'] += $holdAmount;
+                $brandBuckets[$brandId]['totals']['actual_qty'] += $actualQty;
                 $brandBuckets[$brandId]['totals']['retail_amount'] += $retailAmount;
 
                 $whTotal['physical_qty'] += $physicalQty;
                 $whTotal['physical_amount'] += $physicalAmount;
                 $whTotal['hold_qty'] += $holdQty;
                 $whTotal['hold_amount'] += $holdAmount;
+                $whTotal['actual_qty'] += $actualQty;
                 $whTotal['retail_amount'] += $retailAmount;
             }
         }

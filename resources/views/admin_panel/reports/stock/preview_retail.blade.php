@@ -191,6 +191,7 @@
                     <th>Items</th>
                     <th class="physical-col" style="width:9%;">Physical Qty</th>
                     <th class="hold-col" style="width:9%;">Hold Qty</th>
+                    <th style="width:9%;">Actual Qty</th>
                     <th style="width:12%;">Retail Price</th>
                     <th style="width:14%;">Retail Amount</th>
                 </tr>
@@ -200,7 +201,7 @@
                 @if(!empty($group['brand_groups']))
                     @foreach($group['brand_groups'] as $brand)
                     <tr class="brand-title-row">
-                        <td colspan="6">{{ strtoupper($brand['brand_name']) }}</td>
+                        <td colspan="7">{{ strtoupper($brand['brand_name']) }}</td>
                     </tr>
                     @foreach($brand['rows'] as $row)
                     <tr>
@@ -208,6 +209,7 @@
                         <td class="item">{{ $row['product_name'] }}</td>
                         <td class="physical-col num">{{ $fmt($row['physical_qty']) }}</td>
                         <td class="hold-col num">{{ $fmt($row['hold_qty']) }}</td>
+                        <td class="num">{{ $fmt($row['actual_qty'] ?? ($row['physical_qty'] - $row['hold_qty'])) }}</td>
                         <td class="num">{{ $fmtPrice($row['retail_price']) }}</td>
                         <td class="num">{{ $fmt($row['retail_amount']) }}</td>
                     </tr>
@@ -216,6 +218,7 @@
                         <td colspan="2" class="total-label" style="text-align:right;">{{ strtoupper($brand['brand_name']) }} Total:</td>
                         <td class="total-val num">{{ $fmt($brand['totals']['physical_qty']) }}</td>
                         <td class="total-val-hold num">{{ $fmt($brand['totals']['hold_qty']) }}</td>
+                        <td class="total-val num">{{ $fmt($brand['totals']['actual_qty'] ?? ($brand['totals']['physical_qty'] - $brand['totals']['hold_qty'])) }}</td>
                         <td></td>
                         <td class="total-val-amt num">{{ $fmt($brand['totals']['retail_amount']) }}</td>
                     </tr>
@@ -227,6 +230,7 @@
                         <td class="item">{{ $row['product_name'] }}</td>
                         <td class="physical-col num">{{ $fmt($row['physical_qty']) }}</td>
                         <td class="hold-col num">{{ $fmt($row['hold_qty']) }}</td>
+                        <td class="num">{{ $fmt($row['actual_qty'] ?? ($row['physical_qty'] - $row['hold_qty'])) }}</td>
                         <td class="num">{{ $fmtPrice($row['retail_price']) }}</td>
                         <td class="num">{{ $fmt($row['retail_amount']) }}</td>
                     </tr>
@@ -236,6 +240,7 @@
                     <td colspan="2" class="total-label" style="text-align:right;">{{ $group['warehouse_label'] }} Total:</td>
                     <td class="total-val num">{{ $fmt($group['totals']['physical_qty']) }}</td>
                     <td class="total-val-hold num">{{ $fmt($group['totals']['hold_qty']) }}</td>
+                    <td class="total-val num">{{ $fmt($group['totals']['actual_qty'] ?? ($group['totals']['physical_qty'] - $group['totals']['hold_qty'])) }}</td>
                     <td></td>
                     <td class="total-val-amt num">{{ $fmt($group['totals']['retail_amount']) }}</td>
                 </tr>
@@ -253,6 +258,7 @@
                 <td class="total-label" style="width:42%;">Grand Total:</td>
                 <td class="total-val num" style="width:9%;">{{ $fmt($grand['physical_qty']) }}</td>
                 <td class="total-val-hold num" style="width:9%;">{{ $fmt($grand['hold_qty']) }}</td>
+                <td class="total-val num" style="width:9%;">{{ $fmt($grand['actual_qty'] ?? ($grand['physical_qty'] - $grand['hold_qty'])) }}</td>
                 <td style="width:12%;"></td>
                 <td class="total-val-amt num" style="width:14%;">{{ $fmt($grand['retail_amount']) }}</td>
             </tr>
