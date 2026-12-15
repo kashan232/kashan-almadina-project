@@ -435,7 +435,10 @@ class CustomerController extends Controller
             'customer_type' => 'nullable',
             'sales_officer' => 'nullable|string',
             'sales_oficer' => 'nullable|string',
-            'user_group_ids' => 'nullable|array',
+            'user_group_ids' => 'required|array|min:1',
+        ], [
+            'user_group_ids.required' => 'Please select at least one Assigned User Group.',
+            'user_group_ids.min' => 'Please select at least one Assigned User Group.',
         ]);
 
         if (empty($data['sales_officer']) && !empty($data['sales_oficer'])) {
@@ -547,7 +550,10 @@ class CustomerController extends Controller
             'customer_type' => 'nullable',
             'sales_officer' => 'nullable|string',
             'sales_oficer' => 'nullable|string',
-            'user_group_ids' => 'nullable|array',
+            'user_group_ids' => 'required|array|min:1',
+        ], [
+            'user_group_ids.required' => 'Please select at least one Assigned User Group.',
+            'user_group_ids.min' => 'Please select at least one Assigned User Group.',
         ]);
 
         if (empty($data['sales_officer']) && !empty($data['sales_oficer'])) {
