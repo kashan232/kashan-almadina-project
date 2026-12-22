@@ -481,7 +481,7 @@
 
     $rvNo = trim((string)$voucher->rvid);
     $voucherDisplay = str_starts_with(strtoupper($rvNo), 'AMT-') ? $rvNo : ('AMT-' . $rvNo);
-    $voucherDate = \Carbon\Carbon::parse($voucher->receipt_date)->format('d-M-y');
+    $voucherDate = \Carbon\Carbon::parse($voucher->entry_date ?: $voucher->receipt_date)->format('d-M-y');
 
     $discountVal = 0;
     if (!empty($voucher->discount_value)) {

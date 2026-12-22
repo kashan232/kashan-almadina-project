@@ -1223,6 +1223,9 @@ class GeneralLedgerController extends Controller
                     $descParts[] = $rv->remarks;
                 }
                 $desc = !empty($descParts) ? implode(' ; ', $descParts) : 'Receipt Voucher';
+                if (!empty($rv->receipt_date)) {
+                    $desc .= ', ' . \Carbon\Carbon::parse($rv->receipt_date)->format('d-M-y');
+                }
 
                 $ref = 'RV';
                 $inv = $rv->rvid;
@@ -3394,6 +3397,9 @@ class GeneralLedgerController extends Controller
                     $descParts[] = '(' . $refLabel . ')';
                 }
                 $desc = !empty($descParts) ? implode(' ; ', $descParts) : 'Receipt Voucher';
+                if (!empty($rv->receipt_date)) {
+                    $desc .= ', ' . \Carbon\Carbon::parse($rv->receipt_date)->format('d-M-y');
+                }
 
                 $ref = 'RV';
                 $inv = $rv->rvid;
