@@ -555,6 +555,8 @@ class SaleController extends Controller
             ]);
         }
 
+        $this->syncSaleReceiptVoucher($sale->fresh());
+
         return back()->with('success', 'Sale updated successfully.');
     }
 
@@ -1037,6 +1039,9 @@ class SaleController extends Controller
             $request->merge(['booking' => false]);
             $this->store($request);
             $sale = Sale::latest('id')->first();
+            if ($sale) {
+                $this->performPosting($sale);
+            }
 
             return response()->json([
                 'ok' => true,
@@ -1649,20 +1654,72 @@ class SaleController extends Controller
             ]);
         }
 
-        if ($receiptAmount > 0) {
-            $receiptHeads = json_decode($sale->receipt_heads, true);
-            $receiptAccounts = json_decode($sale->receipt_accounts, true);
-            $receiptNarrations = json_decode($sale->receipt_narrations, true);
-            $rawReceiptAmounts = json_decode($sale->receipt_amounts_json, true);
+        $this->syncSaleReceiptVoucher($sale);
+    }
 
-            $cleanReceiptAmounts = [];
-            if (is_array($rawReceiptAmounts)) {
-                foreach ($rawReceiptAmounts as $ramt) {
-                    $cleanReceiptAmounts[] = (float) str_replace(',', '', (string)$ramt);
+    /**
+     * Create, update, or remove the auto-generated ReceiptsVoucher for a Sale
+     * and keep cash/bank Account balances in sync.
+     */
+    private function syncSaleReceiptVoucher(Sale $sale): void
+    {
+        $partyId = $sale->customer_id;
+        $pType = strtolower($sale->partyType ?? 'customer');
+        $date = $sale->entry_date ?? now()->format('Y-m-d');
+        $invoiceNo = $sale->invoice_no;
+        $receiptAmount = (float)($sale->receipt1 + $sale->receipt2);
+
+        $receiptHeads = json_decode($sale->receipt_heads, true);
+        $receiptAccounts = json_decode($sale->receipt_accounts, true);
+        $receiptNarrations = json_decode($sale->receipt_narrations, true);
+        $rawReceiptAmounts = json_decode($sale->receipt_amounts_json, true);
+
+        $cleanReceiptAmounts = [];
+        if (is_array($rawReceiptAmounts)) {
+            foreach ($rawReceiptAmounts as $ramt) {
+                $cleanReceiptAmounts[] = (float) str_replace(',', '', (string)$ramt);
+            }
+        }
+        $cleanTotalReceipts = (float) str_replace(',', '', (string)$receiptAmount);
+
+        $existingRv = ReceiptsVoucher::where('remarks', 'Auto-generated from Sale: ' . $invoiceNo)->first();
+
+        if ($existingRv) {
+            $oldAccounts = json_decode($existingRv->row_account_id, true) ?? [];
+            $oldAmounts = json_decode($existingRv->amount, true) ?? [];
+            if (is_array($oldAccounts)) {
+                foreach ($oldAccounts as $idx => $accId) {
+                    $oldAmt = (float) str_replace(',', '', (string)($oldAmounts[$idx] ?? 0));
+                    if ($oldAmt > 0 && $accId) {
+                        $acc = Account::find($accId);
+                        if ($acc) {
+                            $acc->current_balance = ($acc->current_balance ?? 0) - $oldAmt;
+                            $acc->save();
+                        }
+                    }
                 }
             }
-            $cleanTotalReceipts = (float) str_replace(',', '', (string)$receiptAmount);
 
+            if ($receiptAmount <= 0) {
+                $existingRv->delete();
+                return;
+            }
+
+            $existingRv->update([
+                'receipt_date' => $date,
+                'entry_date' => $date,
+                'entry_time' => $sale->entry_time ?? now()->format('H:i'),
+                'type' => $pType,
+                'party_id' => $partyId,
+                'tel' => $sale->tel,
+                'narration_id' => json_encode($receiptNarrations),
+                'row_account_head' => json_encode($receiptHeads),
+                'row_account_id' => json_encode($receiptAccounts),
+                'amount' => json_encode($cleanReceiptAmounts),
+                'total_amount' => $cleanTotalReceipts,
+                'status' => 'posted',
+            ]);
+        } elseif ($receiptAmount > 0) {
             ReceiptsVoucher::create([
                 'rvid' => ReceiptsVoucher::generateInvoiceNo(),
                 'receipt_date' => $date,
@@ -1679,17 +1736,16 @@ class SaleController extends Controller
                 'total_amount' => $cleanTotalReceipts,
                 'status' => 'posted',
             ]);
+        }
 
-            // Update Account Balances
-            if (is_array($receiptAccounts)) {
-                foreach ($receiptAccounts as $idx => $accId) {
-                    $accAmt = (float)($cleanReceiptAmounts[$idx] ?? 0);
-                    if ($accAmt > 0) {
-                        $acc = Account::find($accId);
-                        if ($acc) {
-                            $acc->current_balance = ($acc->current_balance ?? 0) + $accAmt;
-                            $acc->save();
-                        }
+        if ($receiptAmount > 0 && is_array($receiptAccounts)) {
+            foreach ($receiptAccounts as $idx => $accId) {
+                $accAmt = (float)($cleanReceiptAmounts[$idx] ?? 0);
+                if ($accAmt > 0 && $accId) {
+                    $acc = Account::find($accId);
+                    if ($acc) {
+                        $acc->current_balance = ($acc->current_balance ?? 0) + $accAmt;
+                        $acc->save();
                     }
                 }
             }
