@@ -424,6 +424,7 @@ class ClaimItemReceiptReportController extends Controller
                 $applyVendorFilter, $selectedVendors,
                 $voucherNoFilter
             ) {
+                $q->withoutGlobalScopes();
                 $this->applyDateFilter($q, $from_date, $to_date, 'date');
 
                 if ($applyGroupFilter) {
@@ -486,6 +487,7 @@ class ClaimItemReceiptReportController extends Controller
                 $applyVendorFilter, $selectedVendors,
                 $voucherNoFilter
             ) {
+                $q->withoutGlobalScopes();
                 $this->applyDateFilter($q, $from_date, $to_date, 'date');
 
                 if ($applyGroupFilter) {
@@ -547,6 +549,7 @@ class ClaimItemReceiptReportController extends Controller
                 $applyVendorFilter, $selectedVendors,
                 $voucherNoFilter
             ) {
+                $q->withoutGlobalScopes();
                 $this->applyDateFilter($q, $from_date, $to_date, 'date');
 
                 if ($applyGroupFilter) {
