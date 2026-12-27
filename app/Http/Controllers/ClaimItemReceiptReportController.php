@@ -684,7 +684,7 @@ class ClaimItemReceiptReportController extends Controller
                     'entries' => [],
                 ];
             }
-            $qty = (float) ($ci->qty ?? 0);
+            $qty = (float) ($ci->quantity ?? $ci->qty ?? 0);
             $btrGroups[$btrNo][$productId]['cir'] += $qty;
             $btrGroups[$btrNo][$productId]['entries'][] = [
                 'type' => 'Claim Credit Note',
