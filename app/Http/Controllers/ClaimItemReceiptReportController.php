@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\ClaimCreditNoteItem;
 use App\Models\ClaimItemReceiptItem;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Subcategory;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Models\Vendor;
@@ -60,6 +63,9 @@ class ClaimItemReceiptReportController extends Controller
         $addToWarehouses = Warehouse::withoutGlobalScopes()
             ->orderBy('warehouse_name')
             ->get();
+        $categories = Category::orderBy('name')->get();
+        $subcategories = Subcategory::orderBy('name')->get();
+        $brands = Brand::orderBy('name')->get();
         $products = Product::orderBy('name')->get();
         $customers = Customer::orderBy('customer_name')->get();
         $vendors = Vendor::orderBy('name')->get();
@@ -70,6 +76,9 @@ class ClaimItemReceiptReportController extends Controller
             'users',
             'deductFromWarehouses',
             'addToWarehouses',
+            'categories',
+            'subcategories',
+            'brands',
             'products',
             'customers',
             'vendors',
@@ -132,6 +141,9 @@ class ClaimItemReceiptReportController extends Controller
             'items' => $request->item ?? [],
             'party_types' => $request->party_type ?? [],
             'parties' => $request->party ?? [],
+            'categories' => $request->category ?? [],
+            'subcategories' => $request->subcategory ?? [],
+            'brands' => $request->brand ?? [],
             'voucher_no' => $request->voucher_no,
             'do_no' => $request->do_no,
             'do_date' => $request->do_date,
@@ -142,6 +154,9 @@ class ClaimItemReceiptReportController extends Controller
             'totalUsers' => User::count(),
             'totalFromWarehouses' => Warehouse::withoutGlobalScopes()->where('claim_type', 'company')->count() + 1,
             'totalToWarehouses' => Warehouse::withoutGlobalScopes()->count() + 1,
+            'totalCategories' => Category::count(),
+            'totalSubcategories' => Subcategory::count(),
+            'totalBrands' => Brand::count(),
             'totalProducts' => Product::count(),
             'totalPartyTypes' => 3,
             'totalParties' => Customer::count() + Vendor::count(),
@@ -226,6 +241,24 @@ class ClaimItemReceiptReportController extends Controller
 
     private function applyProductFilters($query, array $filters): void
     {
+        if (
+            $this->shouldApplyFilter($filters['categories'] ?? [], $filters['totalCategories'] ?? 0) ||
+            $this->shouldApplyFilter($filters['subcategories'] ?? [], $filters['totalSubcategories'] ?? 0) ||
+            $this->shouldApplyFilter($filters['brands'] ?? [], $filters['totalBrands'] ?? 0)
+        ) {
+            $query->whereHas('product', function ($p) use ($filters) {
+                if ($this->shouldApplyFilter($filters['categories'] ?? [], $filters['totalCategories'] ?? 0)) {
+                    $p->whereIn('category_id', $filters['categories']);
+                }
+                if ($this->shouldApplyFilter($filters['subcategories'] ?? [], $filters['totalSubcategories'] ?? 0)) {
+                    $p->whereIn('sub_category_id', $filters['subcategories']);
+                }
+                if ($this->shouldApplyFilter($filters['brands'] ?? [], $filters['totalBrands'] ?? 0)) {
+                    $p->whereIn('brand_id', $filters['brands']);
+                }
+            });
+        }
+
         if ($this->shouldApplyFilter($filters['items'], $filters['totalProducts'])) {
             $query->whereIn('product_id', $filters['items']);
         }
@@ -503,6 +536,64 @@ class ClaimItemReceiptReportController extends Controller
 
         $receiptItems = $receiptItemsQuery->get();
 
+        // Query ClaimCreditNoteItem
+        $creditItemsQuery = ClaimCreditNoteItem::with(['creditNote.fromWarehouse', 'creditNote.vendor', 'creditNote.customer', 'product.brandRelation'])
+            ->whereHas('creditNote', function ($q) use (
+                $from_date, $to_date,
+                $applyGroupFilter, $selectedUserGroups,
+                $applyUserFilter, $selectedUsers,
+                $applyDeductFromFilter, $selectedDeductFrom,
+                $applyCustomerFilter, $selectedCustomers,
+                $applyVendorFilter, $selectedVendors,
+                $voucherNoFilter
+            ) {
+                $this->applyDateFilter($q, $from_date, $to_date, 'date');
+
+                if ($applyGroupFilter) {
+                    $q->where(function ($sub) use ($selectedUserGroups) {
+                        foreach ($selectedUserGroups as $gid) {
+                            $sub->orWhereJsonContains('user_group_ids', (int) $gid)
+                                ->orWhereJsonContains('user_group_ids', (string) $gid);
+                        }
+                    });
+                }
+                if ($applyUserFilter) {
+                    $q->whereIn('created_by', $selectedUsers);
+                }
+                if ($applyDeductFromFilter) {
+                    $q->whereIn('from_warehouse_id', $selectedDeductFrom);
+                }
+
+                if ($applyCustomerFilter || $applyVendorFilter) {
+                    $q->where(function ($pQ) use ($applyCustomerFilter, $selectedCustomers, $applyVendorFilter, $selectedVendors) {
+                        if ($applyCustomerFilter && $applyVendorFilter) {
+                            $pQ->where(function ($cQ) use ($selectedCustomers) {
+                                $cQ->where('party_type', 'customer')->whereIn('party_id', $selectedCustomers);
+                            })->orWhere(function ($vQ) use ($selectedVendors) {
+                                $vQ->where('party_type', 'vendor')->whereIn('party_id', $selectedVendors);
+                            });
+                        } elseif ($applyCustomerFilter) {
+                            $pQ->where('party_type', 'customer')->whereIn('party_id', $selectedCustomers);
+                        } else {
+                            $pQ->where('party_type', 'vendor')->whereIn('party_id', $selectedVendors);
+                        }
+                    });
+                }
+
+                if ($voucherNoFilter !== '') {
+                    $q->where('voucher_no', 'like', "%{$voucherNoFilter}%");
+                }
+            });
+
+        if ($applyItemFilter) {
+            $creditItemsQuery->whereIn('product_id', $selectedItems);
+        }
+        if ($btrFilter !== '') {
+            $creditItemsQuery->where('btr_no', 'like', "%{$btrFilter}%");
+        }
+
+        $creditItems = $creditItemsQuery->get();
+
         // Build data structure grouped by btr_no -> product_id
         $btrGroups = [];
 
@@ -567,6 +658,39 @@ class ClaimItemReceiptReportController extends Controller
                 'do_date' => $ri->receipt?->do_date ? date('d-m-Y', strtotime($ri->receipt->do_date)) : '-',
                 'party_name' => $ri->receipt ? $ri->receipt->partyName() : 'N/A',
                 'btr_no' => $ri->btr_no,
+                'clm_acp' => 0,
+                'cir' => $qty,
+            ];
+        }
+
+        foreach ($creditItems as $ci) {
+            $btrNo = trim((string) $ci->btr_no);
+            if ($btrNo === '') {
+                $btrNo = 'N/A';
+            }
+            $productId = $ci->product_id;
+            if (!isset($btrGroups[$btrNo])) {
+                $btrGroups[$btrNo] = [];
+            }
+            if (!isset($btrGroups[$btrNo][$productId])) {
+                $btrGroups[$btrNo][$productId] = [
+                    'brand_name' => $ci->product?->brandRelation?->name ?? 'N/A',
+                    'product_name' => $ci->product?->name ?? 'N/A',
+                    'clm_acp' => 0.0,
+                    'cir' => 0.0,
+                    'entries' => [],
+                ];
+            }
+            $qty = (float) ($ci->qty ?? 0);
+            $btrGroups[$btrNo][$productId]['cir'] += $qty;
+            $btrGroups[$btrNo][$productId]['entries'][] = [
+                'type' => 'Claim Credit Note',
+                'voucher_no' => $ci->creditNote?->voucher_no ?? 'N/A',
+                'date' => $ci->creditNote?->date ? date('d-m-Y', strtotime($ci->creditNote->date)) : 'N/A',
+                'do_no' => $ci->creditNote?->do_no ?? '-',
+                'do_date' => $ci->creditNote?->do_date ? date('d-m-Y', strtotime($ci->creditNote->do_date)) : '-',
+                'party_name' => $ci->creditNote ? $ci->creditNote->partyName() : 'N/A',
+                'btr_no' => $ci->btr_no,
                 'clm_acp' => 0,
                 'cir' => $qty,
             ];

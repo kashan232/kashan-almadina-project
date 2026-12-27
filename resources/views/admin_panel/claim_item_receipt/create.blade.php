@@ -251,9 +251,9 @@
                                                 $retailVal = $item->product->latestPrice->purchase_retail_price ?? ($item->product->latestPrice->sale_retail_price ?? $priceVal);
                                             @endphp
                                             <tr>
-                                                <td class="text-center"><input type="text" name="btr_no[]" class="form-control input-sm text-center bg-light" value="{{ $item->btr_no }}" readonly></td>
-                                                <td class="text-center fw-bold text-primary">{{ $item->product_id }} <input type="hidden" name="product_id[]" value="{{ $item->product_id }}"></td>
-                                                <td>{{ $item->product->name ?? 'N/A' }}</td>
+                                                <td class="text-center"><input type="text" name="btr_no[]" class="form-control input-sm text-center" value="{{ $item->btr_no }}"></td>
+                                                <td class="text-center fw-bold text-primary"><span class="item-id-display">{{ $item->product_id }}</span> <input type="hidden" name="product_id[]" value="{{ $item->product_id }}"></td>
+                                                <td><select class="form-select form-select-sm row-product-select" data-selected-id="{{ $item->product_id }}"><option value="{{ $item->product_id }}">{{ $item->product->name ?? 'N/A' }}</option></select></td>
                                                 <td class="credit-only-field"><input type="number" name="price[]" class="form-control input-sm text-center line-input price" value="{{ number_format($priceVal, 2, '.', '') }}" step="any"></td>
                                                 <td class="credit-only-field"><input type="number" name="retail_price[]" class="form-control input-sm text-center line-input retail_price" value="{{ number_format($retailVal, 2, '.', '') }}" step="any"></td>
                                                 <td class="credit-only-field">
@@ -272,9 +272,9 @@
                                     @elseif($initialClaimType === 'credit' && isset($activeVoucher) && $activeVoucher->relationLoaded('items'))
                                         @foreach($activeVoucher->items as $cItem)
                                             <tr>
-                                                <td class="text-center"><input type="text" name="btr_no[]" class="form-control input-sm text-center bg-light" value="{{ $cItem->btr_no }}" readonly></td>
-                                                <td class="text-center fw-bold text-primary">{{ $cItem->product_id }} <input type="hidden" name="product_id[]" value="{{ $cItem->product_id }}"></td>
-                                                <td>{{ $cItem->product->name ?? 'N/A' }}</td>
+                                                <td class="text-center"><input type="text" name="btr_no[]" class="form-control input-sm text-center" value="{{ $cItem->btr_no }}"></td>
+                                                <td class="text-center fw-bold text-primary"><span class="item-id-display">{{ $cItem->product_id }}</span> <input type="hidden" name="product_id[]" value="{{ $cItem->product_id }}"></td>
+                                                <td><select class="form-select form-select-sm row-product-select" data-selected-id="{{ $cItem->product_id }}"><option value="{{ $cItem->product_id }}">{{ $cItem->product->name ?? 'N/A' }}</option></select></td>
                                                 <td class="credit-only-field"><input type="number" name="price[]" class="form-control input-sm text-center line-input price" value="{{ number_format($cItem->price, 2, '.', '') }}" step="any"></td>
                                                 <td class="credit-only-field"><input type="number" name="retail_price[]" class="form-control input-sm text-center line-input retail_price" value="{{ number_format($cItem->retail_price, 2, '.', '') }}" step="any"></td>
                                                 <td class="credit-only-field">
@@ -552,13 +552,33 @@ $(document).ready(function() {
         }).always(() => $('#btr_search_btn').prop('disabled', false).html('<i class="fa fa-search me-1"></i> BTR#'));
     });
 
+    function initRowProductSelect($select, selectedId) {
+        var optionsHtml = $('#manual_product_search').html();
+        $select.html(optionsHtml);
+        if (selectedId) {
+            $select.val(String(selectedId));
+        }
+        $select.select2({ width: '100%' });
+    }
+
+    $('#claimItemRows .row-product-select').each(function() {
+        initRowProductSelect($(this), $(this).data('selected-id'));
+    });
+
+    $(document).on('change', '.row-product-select', function() {
+        var $row = $(this).closest('tr');
+        var newPid = $(this).val();
+        $row.find('input[name="product_id[]"]').val(newPid);
+        $row.find('.item-id-display').text(newPid);
+    });
+
     function addRow(btr, pid, name, qty, price, retail) {
         var isCredit = $('#claim_type').val() === 'credit';
         var displayStyle = isCredit ? 'style="display: table-cell;"' : 'style="display: none;"';
         var row = `<tr>
-            <td class="text-center"><input type="text" name="btr_no[]" class="form-control input-sm text-center bg-light" value="${btr}" readonly></td>
-            <td class="text-center fw-bold text-primary">${pid} <input type="hidden" name="product_id[]" value="${pid}"></td>
-            <td>${name}</td>
+            <td class="text-center"><input type="text" name="btr_no[]" class="form-control input-sm text-center" value="${btr}"></td>
+            <td class="text-center fw-bold text-primary"><span class="item-id-display">${pid}</span> <input type="hidden" name="product_id[]" value="${pid}"></td>
+            <td><select class="form-select form-select-sm row-product-select"></select></td>
             <td class="credit-only-field" ${displayStyle}><input type="number" name="price[]" class="form-control input-sm text-center line-input price" value="${parseFloat(price).toFixed(2)}" step="any"></td>
             <td class="credit-only-field" ${displayStyle}><input type="number" name="retail_price[]" class="form-control input-sm text-center line-input retail_price" value="${parseFloat(retail).toFixed(2)}" step="any"></td>
             <td class="credit-only-field" ${displayStyle}>
@@ -576,6 +596,7 @@ $(document).ready(function() {
         var $newRow = $(row);
         $newRow.data('pricing-loaded', true);
         $('#claimItemRows').append($newRow);
+        initRowProductSelect($newRow.find('.row-product-select'), pid);
         recalculateTotals();
     }
 

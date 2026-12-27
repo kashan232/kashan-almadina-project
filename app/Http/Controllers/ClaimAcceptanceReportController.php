@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\ClaimAcceptanceItem;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\Subcategory;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Models\Vendor;
@@ -50,6 +53,9 @@ class ClaimAcceptanceReportController extends Controller
             ->where('claim_type', 'company')
             ->orderBy('warehouse_name')
             ->get();
+        $categories = Category::orderBy('name')->get();
+        $subcategories = Subcategory::orderBy('name')->get();
+        $brands = Brand::orderBy('name')->get();
         $products = Product::orderBy('name')->get();
         $customers = Customer::orderBy('customer_name')->get();
         $vendors = Vendor::orderBy('name')->get();
@@ -60,6 +66,9 @@ class ClaimAcceptanceReportController extends Controller
             'users',
             'claimFromWarehouses',
             'acceptInWarehouses',
+            'categories',
+            'subcategories',
+            'brands',
             'products',
             'customers',
             'vendors',
@@ -113,6 +122,9 @@ class ClaimAcceptanceReportController extends Controller
         $officers = $request->sales_officer ?? [];
         $claimFromWarehouses = $request->claim_from_warehouse ?? [];
         $acceptInWarehouses = $request->accept_in_warehouse ?? [];
+        $categories = $request->category ?? [];
+        $subcategories = $request->subcategory ?? [];
+        $brands = $request->brand ?? [];
         $items = $request->item ?? [];
         $partyTypes = $request->party_type ?? [];
         $parties = $request->party ?? [];
@@ -125,6 +137,9 @@ class ClaimAcceptanceReportController extends Controller
         $totalUsers = User::count();
         $totalClaimFromWarehouses = Warehouse::withoutGlobalScopes()->where('claim_type', 'customer')->count();
         $totalAcceptInWarehouses = Warehouse::withoutGlobalScopes()->where('claim_type', 'company')->count();
+        $totalCategories = Category::count();
+        $totalSubcategories = Subcategory::count();
+        $totalBrands = Brand::count();
         $totalProducts = Product::count();
         $totalPartyTypes = 3;
         $totalParties = Customer::count() + Vendor::count();
@@ -201,6 +216,24 @@ class ClaimAcceptanceReportController extends Controller
                 });
             }
         });
+
+        if (
+            $this->shouldApplyFilter($categories, $totalCategories) ||
+            $this->shouldApplyFilter($subcategories, $totalSubcategories) ||
+            $this->shouldApplyFilter($brands, $totalBrands)
+        ) {
+            $query->whereHas('product', function ($p) use ($categories, $totalCategories, $subcategories, $totalSubcategories, $brands, $totalBrands) {
+                if ($this->shouldApplyFilter($categories, $totalCategories)) {
+                    $p->whereIn('category_id', $categories);
+                }
+                if ($this->shouldApplyFilter($subcategories, $totalSubcategories)) {
+                    $p->whereIn('sub_category_id', $subcategories);
+                }
+                if ($this->shouldApplyFilter($brands, $totalBrands)) {
+                    $p->whereIn('brand_id', $brands);
+                }
+            });
+        }
 
         if ($this->shouldApplyFilter($items, $totalProducts)) {
             $query->whereIn('product_id', $items);

@@ -83,6 +83,54 @@
                                     </div>
                                 </div>
                             </div>
+                            <!-- Category -->
+                            <div class="col-md-1">
+                                <div class="filter-column">
+                                    <div class="filter-header">
+                                        <input type="checkbox" class="select-all" data-target="category-list"> Cat
+                                    </div>
+                                    <div class="filter-list" id="category-list">
+                                        @foreach($categories as $cat)
+                                            <div class="filter-item">
+                                                <input type="checkbox" name="category[]" value="{{ $cat->id }}">
+                                                <span>{{ $cat->name }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Sub-Category -->
+                            <div class="col-md-1" style="min-width: 100px;">
+                                <div class="filter-column">
+                                    <div class="filter-header">
+                                        <input type="checkbox" class="select-all" data-target="subcat-list"> Sub-Cat
+                                    </div>
+                                    <div class="filter-list" id="subcat-list">
+                                        @foreach($subcategories as $sub)
+                                            <div class="filter-item" data-category="{{ $sub->category_id }}">
+                                                <input type="checkbox" name="subcategory[]" value="{{ $sub->id }}">
+                                                <span>{{ $sub->name }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Brand -->
+                            <div class="col-md-1" style="min-width: 100px;">
+                                <div class="filter-column">
+                                    <div class="filter-header">
+                                        <input type="checkbox" class="select-all" data-target="brand-list"> Brand
+                                    </div>
+                                    <div class="filter-list" id="brand-list">
+                                        @foreach($brands as $brand)
+                                            <div class="filter-item">
+                                                <input type="checkbox" name="brand[]" value="{{ $brand->id }}">
+                                                <span>{{ $brand->name }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
                             <div class="col-md-2">
                                 <div class="filter-column">
                                     <div class="filter-header">
